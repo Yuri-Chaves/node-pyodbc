@@ -1,7 +1,7 @@
 import sys
 import json
 import pyodbc # type: ignore
-from datetime import date, time
+from datetime import date, time, datetime
 from decimal import Decimal
 
 def fetch(connectionString, query):
@@ -24,7 +24,9 @@ def fetch(connectionString, query):
     for row in rows:
       row_dict = dict(zip([column[0] for column in cursor.description], row))
       for key, value in row_dict.items():
-        if isinstance(value, date):
+        if isinstance(value, datetime):
+          row_dict[key] = value.strftime('%Y-%m-%d %H:%M:%S')
+        elif isinstance(value, date):
           row_dict[key] = value.strftime('%Y-%m-%d')
         elif isinstance(value, time):
           row_dict[key] = value.strftime('%H:%M:%S')
