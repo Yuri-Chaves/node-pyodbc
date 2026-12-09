@@ -3,6 +3,7 @@ import json
 import pyodbc # type: ignore
 from datetime import date, time, datetime
 from decimal import Decimal
+import base64
 
 def fetch(connectionString, query):
   try:
@@ -32,6 +33,8 @@ def fetch(connectionString, query):
           row_dict[key] = value.strftime('%H:%M:%S')
         elif isinstance(value, Decimal):
           row_dict[key] = float(value)
+        elif isinstance(value, (bytes, bytearray, memoryview)):
+          row_dict[key] = base64.b64encode(bytes(value)).decode('ascii')
         elif isinstance(value, str):
           val_strip = value.strip()
           if val_strip.startswith("{") or val_strip.startswith("["):
