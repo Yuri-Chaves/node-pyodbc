@@ -19,10 +19,11 @@ import type {
 import { ODBCError } from "./odbcError";
 import { utils } from "./odbcUtils";
 
-interface IQueryArgs {
+type IQueryArgs = {
   connectionString: string;
   query: string;
-}
+  operation: "query";
+};
 
 type TODBCConfig = IODBCDNSConfig | IODBCNoDNSConfig;
 
@@ -46,13 +47,14 @@ export class ODBCClient {
           "..",
           "..",
           "python",
-          "query.py"
+          "main.py",
         );
         let args: IQueryArgs;
         if ("dns" in this.config) {
           args = {
             connectionString: `DNS=${this.config.dns};UID=${this.config.user};PWD=${this.config.password};`,
             query,
+            operation: "query",
           };
         } else {
           args = {
@@ -62,6 +64,7 @@ export class ODBCClient {
               this.config.user
             };PWD=${this.config.password};`,
             query,
+            operation: "query",
           };
         }
         let output = "";
@@ -92,7 +95,7 @@ export class ODBCClient {
                 details: string;
               };
               reject(
-                new ODBCError(error.message, error.code, error.details, query)
+                new ODBCError(error.message, error.code, error.details, query),
               );
             }
           }
@@ -111,8 +114,8 @@ export class ODBCClient {
                 "Invalid JSON output from query",
                 "INVALID_OUTPUT",
                 `${err}`,
-                query
-              )
+                query,
+              ),
             );
           }
         });
@@ -122,7 +125,7 @@ export class ODBCClient {
     } catch (error) {
       if (error instanceof ODBCError) {
         console.error(
-          `\x1b[36;15;1m${error.name}\n\x1b[0m\x1b[31;19;1m[${error.code}]\x1b[0m\n`
+          `\x1b[36;15;1m${error.name}\n\x1b[0m\x1b[31;19;1m[${error.code}]\x1b[0m\n`,
         );
       }
       throw error;
@@ -132,7 +135,7 @@ export class ODBCClient {
   async select<
     TTableA extends object = {},
     TTableB extends object = {},
-    TResult extends object = {}
+    TResult extends object = {},
   >({
     columns,
     table,
@@ -183,7 +186,7 @@ export class ODBCClient {
       if (Array.isArray(data)) {
         throw new ODBCError(
           "If you are trying to insert multiple values, please use `insertMultiple` instead",
-          "INVALID_INPUT"
+          "INVALID_INPUT",
         );
       }
       const columnNames = Object.entries(data)
@@ -206,13 +209,13 @@ export class ODBCClient {
       query = `INSERT${
         (replace && " OR REPLACE") || ""
       } INTO ${table}(${columnNames.join(", ")}) VALUES (${columnValues.join(
-        ", "
+        ", ",
       )});`;
     } catch (error) {
       throw new ODBCError(
         "Error while creating the query",
         "INVALID_INPUT",
-        `${error}`
+        `${error}`,
       );
     }
 
@@ -229,7 +232,7 @@ export class ODBCClient {
     if (!Array.isArray(data)) {
       throw new ODBCError(
         "If you are not trying to insert multiple values, please use `insert` instead",
-        "INVALID_INPUT"
+        "INVALID_INPUT",
       );
     }
     const query = utils.mountMultipleInsertString(table, data, model, replace);
@@ -266,7 +269,7 @@ export class ODBCClient {
       throw new ODBCError(
         "Error while creating the query",
         "INVALID_INPUT",
-        `${error}`
+        `${error}`,
       );
     }
     return this.query({ query, database });
@@ -280,7 +283,7 @@ export class ODBCClient {
       throw new ODBCError(
         "Error while creating the query",
         "INVALID_INPUT",
-        `${error}`
+        `${error}`,
       );
     }
     return this.query({ query, database });
@@ -289,7 +292,7 @@ export class ODBCClient {
   async aggregateFunction<
     TTableA extends object = {},
     TResult extends object = {},
-    TTableB extends object = {}
+    TTableB extends object = {},
   >({
     fn,
     column,
@@ -335,7 +338,7 @@ export class ODBCClient {
         "Error while creating the query",
         "INVALID_INPUT",
         `${error}`,
-        query
+        query,
       );
     }
 
@@ -345,7 +348,7 @@ export class ODBCClient {
   async getPaginated<
     TResult extends object = {},
     TTableA extends object = {},
-    TTableB extends object = {}
+    TTableB extends object = {},
   >({
     page = 1,
     perPage = 25,
@@ -356,7 +359,7 @@ export class ODBCClient {
     if (page < 1) {
       throw new ODBCError(
         "Page number must be greater than 0",
-        "INVALID_INPUT"
+        "INVALID_INPUT",
       );
     }
     const offset = (page - 1) * perPage;
