@@ -17,6 +17,28 @@ export interface IQuery {
   database?: string;
 }
 
+export interface IActionQuery {
+  type: "action";
+  query: string;
+}
+
+export interface ISelectQuery<T> {
+  type: "select";
+  query: string;
+}
+
+export type ITransactionQuery = IActionQuery | ISelectQuery<unknown>;
+
+export interface IActionResult {
+  type: "action";
+  affectedRows: number;
+}
+
+export interface ISelectedResult<T> {
+  type: "select";
+  data: T[];
+}
+
 interface IBase {
   table: string;
   database?: string;
@@ -40,8 +62,10 @@ export type TJoinOn<TTableA extends object = {}, TTableB extends object = {}> =
 
 export type TKeyOfValue<T> = {} extends T ? string : keyof T;
 
-export interface ISelect<TTableA extends object, TTableB extends object>
-  extends IBase {
+export interface ISelect<
+  TTableA extends object,
+  TTableB extends object,
+> extends IBase {
   columns: Array<TKeyOfValue<TTableA>> | "*";
   /**
    * @note 🗒️ If you are joining tables, you need to specify the table name of the column
@@ -117,7 +141,7 @@ export type TAggregateFunctions = "MIN" | "MAX" | "COUNT" | "SUM" | "AVG";
 
 export interface IAggregateFunctions<
   TTableA extends object,
-  TTableB extends object
+  TTableB extends object,
 > extends IBase {
   fn: TAggregateFunctions;
   /**
@@ -194,7 +218,7 @@ export interface IPaginatedResponse<T extends object> {
 
 export interface IPaginated<
   TTableA extends object = {},
-  TTableB extends object = {}
+  TTableB extends object = {},
 > extends Omit<ISelect<TTableA, TTableB>, "join" | "options"> {
   /**
    * @description Page number

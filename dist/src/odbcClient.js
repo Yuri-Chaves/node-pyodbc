@@ -37,18 +37,20 @@ class ODBCClient {
         return __awaiter(this, arguments, void 0, function* ({ query, database }) {
             try {
                 const data = yield new Promise((resolve, reject) => {
-                    const queryScript = node_path_1.default.join(__dirname, "..", "..", "python", "query.py");
+                    const queryScript = node_path_1.default.join(__dirname, "..", "..", "python", "main.py");
                     let args;
                     if ("dns" in this.config) {
                         args = {
                             connectionString: `DNS=${this.config.dns};UID=${this.config.user};PWD=${this.config.password};`,
                             query,
+                            operation: "query",
                         };
                     }
                     else {
                         args = {
                             connectionString: `DRIVER=${this.config.driver};SERVER=${this.config.server};DATABASE=${database || this.config.database};UID=${this.config.user};PWD=${this.config.password};`,
                             query,
+                            operation: "query",
                         };
                     }
                     let output = "";
@@ -85,6 +87,85 @@ class ODBCClient {
                         }
                         catch (err) {
                             reject(new odbcError_1.ODBCError("Invalid JSON output from query", "INVALID_OUTPUT", `${err}`, query));
+                        }
+                    });
+                });
+                return data;
+            }
+            catch (error) {
+                if (error instanceof odbcError_1.ODBCError) {
+                    console.error(`\x1b[36;15;1m${error.name}\n\x1b[0m\x1b[31;19;1m[${error.code}]\x1b[0m\n`);
+                }
+                throw error;
+            }
+        });
+    }
+    /**
+     * Executes multiple SQL queries within a single transaction.
+     *
+     * Each query can be defined as an `action()` or `select()` helper.
+     * The returned array preserves the order and types of the input queries.
+     *
+     * @template T - Tuple of transaction queries.
+     * @param queries - Array of SQL queries to execute.
+     * @param database - Optional database name to connect to.
+     *
+     * @returns A promise resolving to an array containing:
+     * - `{ type: 'action', affectedRows: number }` for action queries.
+     * - `{ type: 'select', data: T[] }` for select queries, where `T` is the
+     *   generic type defined in the corresponding `select<T>()` helper.
+     *
+     * @throws {ODBCError} If a query fails or the transaction cannot be completed.
+     */
+    transaction(queries, database) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const data = yield new Promise((resolve, reject) => {
+                    const queryScript = node_path_1.default.join(__dirname, "..", "..", "python", "main.py");
+                    let args;
+                    const _queries = queries.map(({ query }) => query);
+                    if ("dns" in this.config) {
+                        args = {
+                            operation: "transaction",
+                            connectionString: `DNS=${this.config.dns};UID=${this.config.user};PWD=${this.config.password};`,
+                            queries: _queries,
+                        };
+                    }
+                    else {
+                        args = {
+                            operation: "transaction",
+                            connectionString: `DRIVER=${this.config.driver};SERVER=${this.config.server};DATABASE=${database || this.config.database};UID=${this.config.user};PWD=${this.config.password};`,
+                            queries: _queries,
+                        };
+                    }
+                    let output = "";
+                    let err = "";
+                    const process = (0, node_child_process_1.spawn)(this.pythonPath, [queryScript]);
+                    process.stdin.write(JSON.stringify(args));
+                    process.stdin.end();
+                    process.stdout.on("data", (chunk) => {
+                        output += chunk.toString();
+                    });
+                    process.stderr.on("data", (chunk) => {
+                        console.error("stderr", chunk.toString());
+                        err += chunk.toString();
+                    });
+                    process.on("close", (code) => {
+                        if (code !== 0) {
+                            if (err) {
+                                reject(new Error(err));
+                            }
+                            else {
+                                const error = JSON.parse(output);
+                                reject(new odbcError_1.ODBCError(error.message, error.code, error.details, queries.join("\n")));
+                            }
+                        }
+                        try {
+                            const result = JSON.parse(output.trim());
+                            return resolve(result);
+                        }
+                        catch (err) {
+                            reject(new odbcError_1.ODBCError("Invalid JSON output from query", "INVALID_OUTPUT", `${err}`, queries.join("\n")));
                         }
                     });
                 });

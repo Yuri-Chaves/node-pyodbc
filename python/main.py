@@ -12,10 +12,16 @@ if __name__ == '__main__':
     connection_string = args['connectionString']
     operation = args.get('operation', 'query')
 
-    result = fetch_query(
-      connection_string,
-      args['query']
-    )
+    if operation == 'transaction':
+      result = fetch_transaction(
+        connection_string,
+        args['queries']
+      )
+    else:
+      result = fetch_query(
+        connection_string,
+        args['query']
+      )
 
     print(json.dumps(result, ensure_ascii=False), flush=True)
 

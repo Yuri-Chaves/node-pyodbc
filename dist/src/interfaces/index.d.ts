@@ -14,6 +14,23 @@ export interface IQuery {
     query: string;
     database?: string;
 }
+export interface IActionQuery {
+    type: "action";
+    query: string;
+}
+export interface ISelectQuery<T> {
+    type: "select";
+    query: string;
+}
+export type ITransactionQuery = IActionQuery | ISelectQuery<unknown>;
+export interface IActionResult {
+    type: "action";
+    affectedRows: number;
+}
+export interface ISelectedResult<T> {
+    type: "select";
+    data: T[];
+}
 interface IBase {
     table: string;
     database?: string;
