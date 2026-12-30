@@ -12,6 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The library syntax will be updated to use a **builder pattern**.
   The current object-based syntax will be **deprecated and removed** in a future release.
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- Added transaction support for executing multiple SQL statements within a single database transaction.
+- Added `action()` and `select<T>()` helpers to define and type transaction queries.
+- Added typed transaction results, preserving the order and type of each query result.
+
+### Improved
+
+- Improved transaction error handling with automatic rollback on failure.
+
 ## [0.7.0] - 2025-09-09
 
 ### Added
